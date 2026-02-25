@@ -1,0 +1,511 @@
+﻿<!DOCTYPE html>
+<html lang="uz" data-theme="light">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ustoz Vaqti" />
+  <title>Ustoz Vaqti</title>
+
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    (function () {
+      var savedBase = "";
+      try {
+        savedBase = localStorage.getItem("ustoz_api_base") || "";
+      } catch (error) { }
+      window.__USTOZ_FALLBACK_API = "";
+      window.__USTOZ_FALLBACK_API_LIST = [];
+      window.__USTOZ_API_BASE = window.__USTOZ_API_BASE || savedBase || "";
+    })();
+  </script>
+  <script>
+    (function () {
+      if (!("serviceWorker" in navigator)) return;
+      var isLocalHost = false;
+      try {
+        isLocalHost = /^(localhost|127\.0\.0\.1|::1)$/i.test(String(location.hostname || ""));
+      } catch (error) {}
+      window.addEventListener("load", function () {
+        if (isLocalHost) {
+          navigator.serviceWorker.getRegistrations()
+            .then(function (registrations) {
+              registrations.forEach(function (reg) { reg.unregister(); });
+            })
+            .catch(function () {});
+          return;
+        }
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+      });
+    })();
+  </script>
+  <script src="script.js" defer></script>
+</head>
+
+<body>
+  <div class="bg-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-orb orb-2" aria-hidden="true"></div>
+  <div class="bg-orb orb-3" aria-hidden="true"></div>
+  <div class="ambient-grid" aria-hidden="true"></div>
+  <div class="ambient-noise" aria-hidden="true"></div>
+  <section id="topToastLayer" class="top-toast-layer" aria-live="polite" aria-atomic="true"></section>
+
+  <section id="welcomeModal" class="welcome-modal hidden" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="welcome-backdrop"></div>
+    <div class="welcome-card glass">
+      <p class="welcome-eyebrow" data-i18n="app_title">Ustoz Dasturi</p>
+      <h2 class="welcome-title" data-i18n="welcome_title">Xush kelibsiz</h2>
+      <p class="welcome-text" data-i18n="welcome_text">Ilovani boshlash uchun ismingizni kiriting.</p>
+
+      <form id="welcomeForm" class="welcome-form" novalidate>
+        <label class="input-group">
+          <span data-i18n="welcome_name_label">Ismingiz</span>
+          <input id="welcomeNameInput" type="text" maxlength="40" autocomplete="name"
+            data-i18n-placeholder="welcome_name_placeholder" placeholder="Masalan: Mirjalol ustoz" required />
+        </label>
+        <label class="input-group">
+          <span data-i18n="welcome_password_label">Parol</span>
+          <input id="welcomePasswordInput" type="password" maxlength="20" inputmode="numeric" autocomplete="one-time-code"
+            data-i18n-placeholder="welcome_password_placeholder" placeholder="Masalan: 1234" required />
+        </label>
+        <button type="submit" class="btn btn-primary" data-i18n="welcome_continue">Boshlash</button>
+        <p id="welcomeError" class="welcome-error" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="subscriptionModal" class="subscription-modal hidden" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="subscription-backdrop"></div>
+    <div class="subscription-card glass">
+      <p class="subscription-eyebrow" data-i18n="subscription_title">Obuna nazorati</p>
+      <h2 id="subscriptionTitle" class="subscription-title">Obuna tekshirilmoqda...</h2>
+      <p id="subscriptionText" class="subscription-text">Iltimos, biroz kuting.</p>
+      <p id="subscriptionMeta" class="subscription-meta"></p>
+      <p id="subscriptionHint" class="subscription-hint"></p>
+      <div class="subscription-server">
+        <label class="input-group">
+          <span data-i18n="subscription_server_label">Server manzili</span>
+          <input id="subscriptionServerApiInput" type="text" inputmode="url"
+            data-i18n-placeholder="subscription_server_placeholder" placeholder="Masalan: http://10.13.153.37:8787" />
+        </label>
+        <button id="subscriptionTestServerBtn" type="button" class="btn btn-ghost btn-small"
+          data-i18n="subscription_server_test">
+          Serverni ulash
+        </button>
+      </div>
+      <div class="subscription-code-wrap">
+        <label class="input-group">
+          <span data-i18n="subscription_code_label">Aktivatsiya kodi</span>
+          <input id="subscriptionCodeInput" type="text" inputmode="text" autocomplete="one-time-code"
+            data-i18n-placeholder="subscription_code_placeholder" placeholder="Admin yuborgan kodni kiriting" />
+        </label>
+        <button id="applySubscriptionCodeBtn" type="button" class="btn btn-primary btn-small"
+          data-i18n="subscription_code_apply">
+          Davom etish
+        </button>
+      </div>
+      <div class="subscription-actions">
+        <button id="retrySubscriptionBtn" type="button" class="btn btn-primary btn-small"
+          data-i18n="subscription_retry">
+          Qayta tekshirish
+        </button>
+        <button id="copySubscriptionIdBtn" type="button" class="btn btn-ghost btn-small"
+          data-i18n="subscription_copy_id">
+          ID nusxalash
+        </button>
+        <button id="contactSubscriptionBtn" type="button" class="btn btn-ghost btn-small"
+          data-i18n="subscription_subscribe">
+          Telegram
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <main class="app">
+    <header class="panel glass header topbar">
+      <div class="brand-block">
+       
+        <h1 class="title" data-i18n="app_title">Ustoz Dasturi</h1>
+      </div>
+
+      <div class="header-right">
+        <button id="openSettingsBtn" type="button" class="btn btn-ghost btn-small" data-i18n="settings_open">
+          Sozlamalar
+        </button>
+        <div class="clock-wrap">
+          <p id="subscriptionBadge" class="subscription-badge">--</p>
+          <p id="todayDate" class="clock-date">--</p>
+          <p id="liveClock" class="clock-time">00:00:00</p>
+        </div>
+      </div>
+    </header>
+
+    <section id="comfortPanel" class="panel glass comfort-panel">
+      <div class="comfort-status">
+        <p class="comfort-eyebrow" data-i18n="comfort_status_eyebrow">Qulay boshqaruv</p>
+        <h2 id="comfortStatusTitle" class="comfort-title">Bugungi darslar tayyor</h2>
+        <p id="comfortStatusText" class="comfort-text">Tez jadval yoki qo'lda qo'shishdan foydalaning.</p>
+        <p id="comfortStatusCountdown" class="comfort-countdown">--</p>
+      </div>
+      <div class="comfort-actions">
+        <button id="comfortGoQuickBtn" type="button" class="btn btn-ghost btn-small" data-i18n="comfort_go_quick">
+          Tez jadval
+        </button>
+        <button id="comfortGoManualBtn" type="button" class="btn btn-primary btn-small" data-i18n="comfort_go_manual">
+          Qo'lda qo'shish
+        </button>
+        <button id="comfortGoLessonsBtn" type="button" class="btn btn-ghost btn-small" data-i18n="comfort_go_lessons">
+          Darslar
+        </button>
+      </div>
+    </section>
+
+    <section class="dashboard-grid">
+      <section class="panel glass stats-panel profile-panel">
+        <div class="profile-card">
+          <div class="avatar-wrap">
+            <img id="teacherAvatar" class="avatar-img hidden" alt="Ustoz rasmi" />
+            <span id="teacherAvatarFallback" class="avatar-fallback">U</span>
+          </div>
+          <div class="profile-text">
+            <p id="teacherNameDisplay" class="teacher-name">Ustoz</p>
+            <p class="teacher-subtitle" data-i18n="stats_subtitle">Bugungi statistika</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <p class="stat-label" data-i18n="stats_total">Jami</p>
+            <p id="statTotal" class="stat-value">0</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-label" data-i18n="stats_upcoming">Kutilmoqda</p>
+            <p id="statUpcoming" class="stat-value">0</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-label" data-i18n="stats_active">Faol</p>
+            <p id="statActive" class="stat-value">0</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-label" data-i18n="stats_ended">Tugagan</p>
+            <p id="statEnded" class="stat-value">0</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="quickPanel" class="panel glass quick-panel">
+        <div class="quick-head">
+          <h2>Tez jadval (budilnik usuli)</h2>
+          <p>Yoqilgan soatlar avtomatik darslar ro'yxatiga tushadi.</p>
+        </div>
+        <label class="switch-row weekly-master-row">
+          <span>Haftalik jadvalni bir tugma bilan yoqish/o'chirish</span>
+          <input id="weeklyMasterToggle" type="checkbox" checked />
+        </label>
+
+        <div class="quick-mode-switch" role="group" aria-label="Jadval turi">
+          <button id="quickMode40Btn" type="button" class="btn btn-ghost btn-small quick-mode-btn active">
+            40 minut
+          </button>
+          <button id="quickMode45Btn" type="button" class="btn btn-ghost btn-small quick-mode-btn">
+            45 minut
+          </button>
+        </div>
+
+        <div id="quickScheduleList" class="quick-schedule-list" aria-live="polite"></div>
+
+        <div class="quick-actions">
+          <button id="applyQuickScheduleBtn" type="button" class="btn btn-primary">Yoqilganlarni ro'yxatga tushirish</button>
+          <button id="clearQuickScheduleBtn" type="button" class="btn btn-ghost">Yoqilganlarni o'chirish</button>
+        </div>
+        <p id="quickScheduleMessage" class="form-message" aria-live="polite"></p>
+      </section>
+    </section>
+
+    <section id="manualFormPanel" class="panel glass form-panel">
+      <h2 data-i18n="new_lesson_title">Yangi dars (qo'lda)</h2>
+      <form id="lessonForm" class="lesson-form" novalidate>
+        <label class="input-group">
+          <span data-i18n="class_name_label">Sinf nomi</span>
+          <input id="className" name="className" type="text" maxlength="30" placeholder="Masalan: 7-A"
+            data-i18n-placeholder="class_name_placeholder" required />
+        </label>
+
+        <div class="row">
+          <label class="input-group">
+            <span data-i18n="start_time_label">Boshlanish vaqti</span>
+            <input id="startTime" name="startTime" type="time" required />
+          </label>
+
+          <label class="input-group">
+            <span data-i18n="end_time_label">Tugash vaqti</span>
+            <input id="endTime" name="endTime" type="time" required />
+          </label>
+        </div>
+
+        <div class="row">
+          <label class="input-group">
+            <span>Hafta kuni</span>
+            <select id="weekdaySelect" class="select-input"></select>
+          </label>
+          <label class="switch-row inline-switch">
+            <span>Haftalik takrorlash</span>
+            <input id="repeatWeeklyToggle" type="checkbox" checked />
+          </label>
+        </div>
+
+        <label class="input-group">
+          <span>Xona</span>
+          <input id="roomInput" name="room" type="text" maxlength="24" placeholder="Masalan: 204-xona" />
+        </label>
+
+        <label class="input-group">
+          <span>Izoh</span>
+          <input id="notesInput" name="notes" type="text" maxlength="120" placeholder="Masalan: Laboratoriya jihozi kerak" />
+        </label>
+
+        <div class="row form-actions-row">
+          <button id="submitLessonBtn" type="submit" class="btn btn-primary" data-i18n="lesson_add">
+            Darsni qo'shish
+          </button>
+          <button id="cancelEditBtn" type="button" class="btn btn-ghost hidden" data-i18n="lesson_edit_cancel">
+            Bekor qilish
+          </button>
+        </div>
+        <p id="formMessage" class="form-message" aria-live="polite"></p>
+      </form>
+
+      <p id="soundHint" class="hint" data-i18n="sound_hint">
+        Qo'ng'iroq ovozi uchun bir marta ekranga teging.
+      </p>
+    </section>
+
+    <section id="lessonsPanel" class="panel glass lessons-panel">
+      <div class="lessons-head">
+        <h2 data-i18n="lessons_title">Darslar</h2>
+        <button id="clearEndedBtn" type="button" class="btn btn-ghost" data-i18n="clear_ended">
+          Tugaganlarni tozalash
+        </button>
+      </div>
+
+      <div class="quick-add-inline">
+        <h3>Tez qo'shish</h3>
+        <div class="quick-add-grid">
+          <input id="quickAddClassInput" type="text" maxlength="30" placeholder="Sinf (masalan 8-B)" />
+          <input id="quickAddStartInput" type="time" />
+          <input id="quickAddEndInput" type="time" />
+          <select id="quickAddWeekdaySelect" class="select-input"></select>
+          <input id="quickAddRoomInput" type="text" maxlength="24" placeholder="Xona" />
+          <input id="quickAddNotesInput" type="text" maxlength="120" placeholder="Izoh" />
+        </div>
+        <button id="quickAddLessonBtn" type="button" class="btn btn-primary btn-small">Darhol qo'shish</button>
+      </div>
+
+      <ul id="lessonList" class="lesson-list"></ul>
+      <p id="emptyState" class="empty-state" data-i18n="empty_state">Hozircha darslar yo'q.</p>
+    </section>
+
+    <section id="weeklyViewPanel" class="panel glass weekly-view-panel">
+      <div class="lessons-head">
+        <h2>Haftalik ko'rinish</h2>
+      </div>
+      <div id="weeklyGridView" class="weekly-grid-view"></div>
+    </section>
+  </main>
+
+  <section id="settingsModal" class="settings-modal hidden" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="settings-backdrop" data-close-settings="true"></div>
+    <div class="settings-card glass">
+      <div class="settings-head">
+        <h3 data-i18n="settings_title">Sozlamalar</h3>
+        <button id="closeSettingsBtn" type="button" class="icon-btn icon-btn-small" aria-label="Yopish">x</button>
+      </div>
+
+      <form id="settingsForm" class="settings-form" novalidate>
+        <label class="input-group">
+          <span data-i18n="teacher_name_label">Ustoz ismi</span>
+          <input id="teacherNameInput" name="teacherName" type="text" maxlength="40" />
+        </label>
+
+        <label class="input-group">
+          <span data-i18n="teacher_photo_label">Ustoz rasmi</span>
+          <input id="teacherPhotoInput" name="teacherPhoto" type="file" accept="image/*" />
+        </label>
+
+        <div class="settings-avatar-preview">
+          <img id="teacherPhotoPreview" class="avatar-img hidden" alt="Ustoz rasmi ko'rinishi" />
+          <span id="teacherPhotoPreviewFallback" class="avatar-fallback">U</span>
+          <button id="removeTeacherPhotoBtn" type="button" class="btn btn-ghost btn-small" data-i18n="remove_photo">
+            Rasmni o'chirish
+          </button>
+        </div>
+
+        <label class="input-group">
+          <span data-i18n="language_label">Til</span>
+          <select id="languageSelect" class="select-input">
+            <option value="uz">O'zbekcha</option>
+          </select>
+        </label>
+
+        <label class="input-group">
+          <span data-i18n="server_api_label">Server manzili</span>
+          <input id="serverApiInput" name="serverApiInput" type="text" inputmode="url"
+            data-i18n-placeholder="server_api_placeholder" placeholder="Masalan: http://10.13.153.37:8787" />
+        </label>
+        <div class="server-tools">
+          <button id="testServerBtn" type="button" class="btn btn-ghost btn-small" data-i18n="server_test">
+            Serverni tekshirish
+          </button>
+        </div>
+
+        <div class="theme-select">
+          <span class="theme-label" data-i18n="theme_label">Mavzu</span>
+          <div class="theme-buttons">
+            <button id="themeLightBtn" type="button" class="btn btn-ghost btn-small"
+              data-i18n="theme_light">Yorug'</button>
+            <button id="themeDarkBtn" type="button" class="btn btn-ghost btn-small" data-i18n="theme_dark">Qorong'i</button>
+          </div>
+        </div>
+
+        <label class="input-group">
+          <span data-i18n="volume_label">Qo'ng'iroq ovozi</span>
+          <input id="volumeRange" name="volume" type="range" min="0" max="100" step="1" />
+          <small id="volumeValue" class="range-value">100%</small>
+        </label>
+
+        <label class="input-group">
+          <span>Maxsus qo'ng'iroq ovozi (telefon xotirasidan)</span>
+          <input id="ringtoneFileInput" name="ringtoneFile" type="file" accept="audio/*" />
+        </label>
+        <audio id="ringtonePreviewAudio" controls preload="none"></audio>
+
+        <label class="switch-row">
+          <span>Maxsus qo'ng'iroq ovozini ishlatish</span>
+          <input id="useCustomRingtoneToggle" type="checkbox" />
+        </label>
+
+        <label class="switch-row">
+          <span>Ovozsiz rejimni buzib chalishga urinish</span>
+          <input id="overrideSilentToggle" type="checkbox" />
+        </label>
+        <small id="overrideSilentNote" class="hint">
+          Eslatma: brauzer/PWA rejimida ovozsiz holatni buzib chalish qurilma cheklovlariga bog'liq.
+        </small>
+
+        <label class="input-group">
+          <span data-i18n="duration_label">Qo'ng'iroq davomiyligi</span>
+          <input id="bellDurationRange" name="duration" type="range" min="5" max="30" step="1" />
+          <small id="bellDurationValue" class="range-value">15s</small>
+        </label>
+
+        <label class="switch-row">
+          <span data-i18n="vibration_label">Vibratsiya</span>
+          <input id="vibrationToggle" type="checkbox" />
+        </label>
+
+        <label class="switch-row">
+          <span data-i18n="notifications_label">Bildirishnomalar</span>
+          <input id="notificationsToggle" type="checkbox" />
+        </label>
+
+        <label class="switch-row">
+          <span data-i18n="visual_alert_label">Vizual ogohlantirish</span>
+          <input id="visualAlertToggle" type="checkbox" />
+        </label>
+
+        <label class="switch-row">
+          <span data-i18n="premium_fx_label">Silliq animatsiyalar</span>
+          <input id="premiumFxToggle" type="checkbox" />
+        </label>
+
+        <label class="switch-row">
+          <span data-i18n="auto_clear_label">Tugagan darslarni avtomatik tozalash</span>
+          <input id="autoClearToggle" type="checkbox" />
+        </label>
+
+        <div class="settings-actions">
+          <button type="submit" class="btn btn-primary" data-i18n="save_settings">Saqlash</button>
+          <button id="resetSettingsBtn" type="button" class="btn btn-ghost" data-i18n="reset_settings">Standart
+            holat</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="bellModal" class="bell-modal hidden" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="bell-modal-backdrop" data-close-modal="true"></div>
+    <div class="bell-modal-card glass">
+      <p class="bell-modal-eyebrow" data-i18n="bell_label">Qo'ng'iroq</p>
+      <h3 id="bellModalTitle" class="bell-modal-title">Dars</h3>
+      <p id="bellModalText" class="bell-modal-text">Qo'ng'iroq chaldi</p>
+      <div class="bell-modal-actions">
+        <button id="stopBellBtn" type="button" class="btn btn-primary" data-i18n="stop_bell">
+          Qo'ng'iroqni o'chirish
+        </button>
+        <button id="closeBellModalBtn" type="button" class="btn btn-ghost" data-i18n="close_modal">Yopish</button>
+      </div>
+    </div>
+  </section>
+
+    <section id="visualAlertLayer" class="visual-alert-layer hidden" aria-hidden="true">
+    <div class="visual-alert-flash"></div>
+    <div class="visual-alert-card glass">
+      <p id="visualAlertEyebrow" class="visual-alert-eyebrow" data-i18n="bell_label">Qo'ng'iroq</p>
+      <h3 id="visualAlertTitle" class="visual-alert-title">Dars</h3>
+      <p id="visualAlertText" class="visual-alert-text">Dars boshlandi</p>
+      <button id="dismissVisualAlertBtn" type="button" class="btn btn-primary btn-small" data-i18n="close_modal">
+        Yopish
+      </button>
+    </div>
+  </section>
+
+  <nav class="comfort-dock" aria-label="Qulay tez menyu">
+    <button id="dockQuickBtn" type="button" class="dock-btn">
+      <span class="dock-home-icon" aria-hidden="true">&#8962;</span>
+      <span>Bosh sahifa</span>
+    </button>
+    <button id="dockManualBtn" type="button" class="dock-btn dock-btn-primary">
+      Qo'shish
+    </button>
+    <button id="dockLessonsBtn" type="button" class="dock-btn">
+      Darslar
+    </button>
+    <button id="dockSettingsBtn" type="button" class="dock-btn">
+      <span aria-hidden="true">&#9881;</span>
+      <span data-i18n="settings_open">Sozlamalar</span>
+    </button>
+  </nav>
+
+  <template id="lessonItemTemplate">
+    <li class="lesson-item">
+      <div class="lesson-main">
+        <p class="lesson-class"></p>
+        <p class="lesson-time"></p>
+      </div>
+      <div class="lesson-side">
+        <span class="badge"></span>
+        <button type="button" class="icon-btn expand-btn" aria-label="Batafsil">Batafsil</button>
+        <button type="button" class="icon-btn edit-btn" aria-label="Darsni tahrirlash">Tahrir</button>
+        <button type="button" class="icon-btn delete-btn" aria-label="Darsni o'chirish">O'chir</button>
+      </div>
+      <div class="lesson-extra hidden">
+        <p class="lesson-room"></p>
+        <p class="lesson-notes"></p>
+      </div>
+    </li>
+  </template>
+</body>
+
+</html>
+
+
